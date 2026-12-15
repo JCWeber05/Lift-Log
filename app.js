@@ -1,4 +1,4 @@
-const APP_VERSION="1.10.1";
+const APP_VERSION="1.10.2";
 const $=id=>document.getElementById(id);
 const KEY="liftlog:v1",BAK="liftlog:v1:bak",TKEY="liftlog:timer",UKEY="liftlog:unit",EKEY="liftlog:ended",BKEY="liftlog:lastbackup",DAMAGED="liftlog:damaged:";
 let storageOK=true,notice="";
@@ -955,21 +955,29 @@ function renderLifts(){
   const t=todayKey(),cw=weekStart(t),rows=[];
   for(let i=7;i>=0;i--){const ws=addDays(cw,-7*i),we=addDays(ws,6);rows.push([shortDate(ws),sum(entries.filter(e=>e.date>=ws&&e.date<=we),unit)])}
   bars($("lvol"),rows,"",v=>v>=1000?wfmt(v/1000)+"k":fmt(v));
-  const best={};
+  // Personal records for the big 3 only. Variations (incline bench, front squat, Romanian deadlift...) are left out.
+  const BIG3=[["Bench","bench",/incline|decline|dumbbell|\bdb\b|close|floor|machine|smith/],
+    ["Squat","squat",/front|goblet|split|bulgarian|hack|smith|box|overhead|pistol|jump|sissy|leg press/],
+    ["Deadlift","deadlift",/romanian|\brdl\b|stiff|single|trap|hex|deficit|block|rack/]];
+  const best=BIG3.map(([lift])=>({lift,e1:0,e1d:"",from:"",top:0,topd:""}));
   entries.forEach(e=>{
     if(e.bw||!(e.reps>0&&e.weight>0))return;
-    const k=e.name.toLowerCase(),w=conv(e,unit),e1=e.reps===1?w:w*(1+e.reps/30);
-    const b=best[k]||(best[k]={name:e.name,e1:0,e1d:"",top:0,topd:"",last:""});
-    if(e1>b.e1){b.e1=e1;b.e1d=e.date}if(w>b.top){b.top=w;b.topd=e.date}if(e.date>b.last)b.last=e.date;
+    const n=e.name.toLowerCase(),i=BIG3.findIndex(([,word,skip])=>n.includes(word)&&!skip.test(n));
+    if(i<0)return;
+    const b=best[i],w=conv(e,unit),e1=e.reps===1?w:w*(1+e.reps/30);
+    if(e1>b.e1){b.e1=e1;b.e1d=e.date;b.from=e.reps+" × "+wfmt(w)}
+    if(w>b.top){b.top=w;b.topd=e.date}
   });
-  const pr=$("prs");pr.textContent="";const list=Object.values(best).sort((a,b)=>a.last<b.last?1:-1),recent=addDays(t,-7);
-  if(!list.length)pr.appendChild(el("p","empty","Log some weighted sets and your records show up here."));
-  list.forEach(b=>{
-    const r=el("div","item"),m=el("div","main"),s=el("strong","",b.name);
-    if(b.e1d>=recent||b.topd>=recent)s.appendChild(el("span","tag","New"));
-    m.appendChild(s);m.appendChild(el("small","","Heaviest "+wfmt(b.top)+" "+unit+" ("+shortDate(b.topd)+") · est. 1-rep max"));
-    r.appendChild(m);r.appendChild(el("span","vol",fmt(b.e1)+" "+unit));pr.appendChild(r);
+  const pr=$("prs");pr.textContent="";const recent=addDays(t,-7);
+  best.forEach(b=>{
+    const r=el("div","item"),m=el("div","main"),s=el("strong","",b.lift);
+    if(b.e1&&(b.e1d>=recent||b.topd>=recent))s.appendChild(el("span","tag","New"));
+    m.appendChild(s);
+    m.appendChild(el("small","",b.e1?"From "+b.from+" "+unit+" on "+shortDate(b.e1d)+" · heaviest "+wfmt(b.top)+" "+unit:"No sets logged yet"));
+    r.appendChild(m);r.appendChild(el("span","vol",b.e1?fmt(b.e1)+" "+unit:"–"));pr.appendChild(r);
   });
+  const tot=best.reduce((a,b)=>a+b.e1,0);
+  if(best.every(b=>b.e1)){const r=el("div","item"),m=el("div","main");m.appendChild(el("strong","","Total"));m.appendChild(el("small","","Bench + squat + deadlift"));r.appendChild(m);r.appendChild(el("span","vol",fmt(tot)+" "+unit));pr.appendChild(r)}
 }
 
 /* Runs tab */

@@ -1,10 +1,17 @@
 # Lift Log changelog
 
-Current version: **1.10.1**. Settings > Data and backup shows the version your phone is running.
+Current version: **1.10.2**. Settings > Data and backup shows the version your phone is running.
 If it doesn't match, close the app fully and open it again while online.
 
 How numbers work: 1.x = new features or fixes. The "Files" line says what to upload to GitHub.
 "Script" says whether the Google Apps Script needs re-pasting (keep your own TOKEN) and a new deployment version.
+
+## 1.10.2 (Dec 15, 2026): Big 3 records
+- Personal records on the Lifts tab now show only the **big 3: bench, squat and deadlift**, plus their **total** once all three have a set.
+- Any exercise named with "bench", "squat" or "deadlift" counts, so "Bench press" and "Barbell back squat" both work. Variations are left out: incline, decline, dumbbell, close-grip and machine bench; front, goblet, split, hack and box squats; Romanian, stiff-leg, trap bar and deficit deadlifts.
+- Each lift shows its estimated 1-rep max, the set it came from (for example 8 × 185 lb), and your heaviest weight. Lifts with no sets yet show a dash.
+- Files: app.js, index.html, sw.js, CHANGELOG.md (sw.js changed, so you will see the "App updated" banner)
+- Script: no change
 
 ## 1.10.1 (Dec 15, 2026): Add runs from the sheet
 - **You can type runs straight into the sheet's Runs tab**, and the app picks them up. Fill in **Date**, **Distance (mi)** and **Time** (like 32:30 or 1:05:00). **Type** and **Avg HR** are optional, and a missing or unknown type becomes "Other". The script fills in the pace and hidden columns for you.
