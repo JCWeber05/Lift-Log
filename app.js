@@ -977,6 +977,12 @@ function runPrev(){
   if(d>0&&s>0)bits.push("Pace "+fmtT(s/d)+"/mi");if(hr>0)bits.push("HR zone "+zone(hr)+" ("+Math.round(hr/tcfg.maxHr*100)+"% of max)");
   $("rprev").textContent=bits.join(" · ");
 }
+// Formats the run time while typing: 3230 → 32:30, 13230 → 1:32:30
+$("rtime").addEventListener("input",()=>{
+  const i=$("rtime"),d=i.value.replace(/\D/g,"").slice(0,6);
+  i.value=d.length>4?d.slice(0,-4)+":"+d.slice(-4,-2)+":"+d.slice(-2)
+         :d.length>2?d.slice(0,-2)+":"+d.slice(-2):d;
+});
 ["rdist","rtime","rhr"].forEach(id=>$(id).addEventListener("input",runPrev));
 $("rtype").addEventListener("change",()=>{if($("rtype").value==="2-mile test"&&!$("rdist").value)$("rdist").value="2"});
 $("rf").addEventListener("submit",ev=>{
