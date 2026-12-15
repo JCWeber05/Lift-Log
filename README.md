@@ -12,6 +12,6 @@ An easy-to-use training log for weightlifting, running and body weight. It insta
 
 ## Google Sheets
 The app can connect to a Google Sheet in your own Google account, so you have a longer record of your workouts.
-When you finish a workout, it adds the date, exercise, set number, reps, weight, volume and total minutes to the sheet. Runs and weigh-ins stay on the phone and go into backup files.
+When you finish a workout, it adds the date, exercise, set number, reps, weight, volume and total minutes to the **Log** tab. Each run you save goes to a **Runs** tab with its type, distance, time, pace and heart rate. "Restore from sheet" brings both back if your phone's data is ever lost. Weigh-ins stay on the phone and go into backup files.
 
 Setup and update steps are in [SETUP.md](SETUP.md). The changes in each version are in [CHANGELOG.md](CHANGELOG.md).

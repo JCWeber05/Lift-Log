@@ -315,11 +315,12 @@ details[open] summary::after{content:"−"}
         <div><label for="rdate">Date</label><input type="date" id="rdate" required></div>
         <div><label for="rtype">Type</label><select id="rtype"></select></div>
         <div><label for="rdist">Distance (mi)</label><input type="number" id="rdist" inputmode="decimal" min="0" step="any" placeholder="0.0"></div>
-        <div><label for="rtime">Time (hh:mm:ss)</label><input type="text" id="rtime" inputmode="numeric" placeholder="00:00:00" maxlength="8" autocomplete="off"></div>
+        <div><label for="rtime">Time (h:mm:ss)</label><input type="text" id="rtime" inputmode="numeric" placeholder="00:00:00" maxlength="8" autocomplete="off"></div>
         <div><label for="rhr">Avg HR (optional)</label><input type="number" id="rhr" inputmode="numeric" min="0" placeholder="150"></div>
         <div style="align-self:end"><button class="btn primary" style="width:100%" type="submit">Save run</button></div>
       </div>
       <p class="sub" id="rprev" aria-live="polite"></p>
+      <p class="sub" id="rsync" aria-live="polite"></p>
     </form>
     <div class="card"><h2 class="head">2-mile progress</h2><div class="stats" id="two"></div><svg class="chart" id="twochart" role="img" aria-label="2-mile times over time" hidden></svg><p class="sub" id="twonote"></p></div>
     <div class="card"><h2 class="head">Weekly mileage</h2><p class="sub">Last 10 weeks</p><div id="rmiles"></div></div>

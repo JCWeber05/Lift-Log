@@ -1,4 +1,5 @@
 // Lift log: receives workouts from the app and adds them to the "Log" tab of this spreadsheet.
+// Runs go to a separate "Runs" tab, one row per run.
 // Each workout gets its own banner row (date, workout number, exercises, sets, total volume, minutes)
 // with a blank row between workouts. Set rows stay one per set, so you can still filter and sort.
 //
@@ -14,7 +15,11 @@ const COLS = HEADER.length;
 const BANNER_BG = "#2B4BD8";
 const BANNER_FG = "#FFFFFF";
 const MAX_BODY = 100000; // bytes of request body
-const MAX_ROWS = 500;    // sets per request
+const MAX_ROWS = 500;    // sets (or runs) per request
+const RUN_TAB = "Runs";
+// Seconds (G) and Run ID (H) are used by the app to restore runs and skip duplicates, and are hidden.
+const RUN_HEADER = ["Date", "Type", "Distance (mi)", "Time", "Pace (/mi)", "Avg HR", "Seconds", "Run ID"];
+const RUN_TYPES = ["Easy", "Long", "Intervals", "Tempo", "Ruck", "2-mile test", "Other"];
 
 function doGet() {
   return reply({ ok: false, error: "post_only" });
@@ -35,6 +40,10 @@ function doPost(e) {
     }
     // Read-only: lets the app restore its history from this sheet (same token required).
     if (data.action === "export") return reply(exportRows(data.offset, data.limit));
+    if (data.action === "exportRuns") return reply(exportRuns(data.offset, data.limit));
+    if (data.runs !== undefined && !Array.isArray(data.runs)) return reply({ ok: false, error: "bad_request" });
+    const runInput = data.runs || [];
+    if (runInput.length > MAX_ROWS) return reply({ ok: false, error: "too_many_rows" });
     if (data.rows !== undefined && !Array.isArray(data.rows)) return reply({ ok: false, error: "bad_request" });
     const input = data.rows || [];
     if (input.length > MAX_ROWS) return reply({ ok: false, error: "too_many_rows" });
@@ -49,9 +58,10 @@ function doPost(e) {
 
     lock.waitLock(20000);
     const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const runResult = runInput.length ? addRuns(ss, runInput) : { added: 0, rejected: 0 };
     const sheet = ss.getSheetByName(TAB) || ss.insertSheet(TAB);
     ensureHeader(sheet);
-    if (!rows.length) return reply({ ok: true, added: 0, rejected, sheetUrl: ss.getUrl() });
+    if (!rows.length) return reply({ ok: true, added: 0, rejected, runsAdded: runResult.added, runsRejected: runResult.rejected, sheetUrl: ss.getUrl() });
 
     // Skip sets that are already in the sheet, so retrying never creates duplicates.
     const last = sheet.getLastRow();
@@ -75,7 +85,7 @@ function doPost(e) {
       });
       writeBlocks(sheet, blocks);
     }
-    return reply({ ok: true, added: fresh.length, rejected, sheetUrl: ss.getUrl() });
+    return reply({ ok: true, added: fresh.length, rejected, runsAdded: runResult.added, runsRejected: runResult.rejected, sheetUrl: ss.getUrl() });
   } catch (err) {
     console.error(err); // details stay in the script's execution log, not in the response
     return reply({ ok: false, error: "server_error" });
@@ -97,6 +107,76 @@ function exportRows(offset, limit) {
     .filter(r => String(r[1]).trim() !== "" && String(r[8]).trim() !== "")
     .map(r => [dateText(r[0], tz), String(r[1]), r[2], r[3], r[4], String(r[5]), r[6], r[7], String(r[8])]);
   return { ok: true, total: data.length, rows: data.slice(start, start + size) };
+}
+
+// ---- runs ----
+
+// Adds runs to the Runs tab, skipping any Run ID that is already there.
+function addRuns(ss, input) {
+  const sheet = ss.getSheetByName(RUN_TAB) || ss.insertSheet(RUN_TAB);
+  ensureRunHeader(sheet);
+  const rows = [];
+  let rejected = 0;
+  input.forEach(r => {
+    const clean = cleanRun(r);
+    if (clean) rows.push(clean); else rejected++;
+  });
+  const last = sheet.getLastRow();
+  const have = new Set(last > 1 ? sheet.getRange(2, 8, last - 1, 1).getValues().map(r => String(r[0])) : []);
+  const fresh = [];
+  rows.forEach(r => { if (!have.has(r[7])) { have.add(r[7]); fresh.push(r); } });
+  if (fresh.length) {
+    const start = Math.max(last, 1) + 1;
+    // Plain text, so times like 32:30 stay as typed and nothing can run as a formula.
+    [1, 2, 4, 5, 8].forEach(c => sheet.getRange(start, c, fresh.length, 1).setNumberFormat("@"));
+    sheet.getRange(start, 1, fresh.length, RUN_HEADER.length).setValues(fresh);
+  }
+  return { added: fresh.length, rejected };
+}
+
+// Expects [date, type, distance, time, pace, avgHr, seconds, id]. Time and pace are worked out here from the seconds.
+function cleanRun(r) {
+  if (!Array.isArray(r) || r.length !== 8) return null;
+  const date = String(r[0]);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(Date.parse(date))) return null;
+  const type = RUN_TYPES.indexOf(String(r[1])) >= 0 ? String(r[1]) : null;
+  const dist = numIn(r[2], 0.01, 999);
+  const hr = r[5] === "" || r[5] === null || r[5] === undefined ? "" : intIn(r[5], 30, 259);
+  const sec = intIn(r[6], 1, 863999);
+  const id = String(r[7]);
+  if (!type || dist === null || hr === null || sec === null || !/^[A-Za-z0-9._-]{1,64}$/.test(id)) return null;
+  return [date, type, dist, clock(sec), clock(sec / dist), hr, sec, id];
+}
+
+// Returns saved runs in pages, for the app's "Restore from sheet" button: [date, type, distance, seconds, avgHr, id].
+function exportRuns(offset, limit) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(RUN_TAB);
+  const start = intIn(offset, 0, 10000000) || 0;
+  const size = intIn(limit, 1, 2000) || 2000;
+  if (!sheet || sheet.getLastRow() < 2) return { ok: true, total: 0, runs: [] };
+  const tz = ss.getSpreadsheetTimeZone();
+  const data = sheet.getRange(2, 1, sheet.getLastRow() - 1, RUN_HEADER.length).getValues()
+    .filter(r => String(r[7]).trim() !== "" && Number(r[6]) > 0)
+    .map(r => [dateText(r[0], tz), String(r[1]), Number(r[2]), Number(r[6]), r[5] === "" ? "" : Number(r[5]), String(r[7])]);
+  return { ok: true, total: data.length, runs: data.slice(start, start + size) };
+}
+
+function ensureRunHeader(sheet) {
+  const cols = RUN_HEADER.length;
+  const current = sheet.getRange(1, 1, 1, cols).getValues()[0];
+  if (current.join("|") !== RUN_HEADER.join("|")) {
+    sheet.getRange(1, 1, 1, cols).setValues([RUN_HEADER]).setFontWeight("bold");
+    sheet.setFrozenRows(1);
+  }
+  if (!sheet.isColumnHiddenByUser(7)) sheet.hideColumns(7, 2);
+}
+
+function clock(s) {
+  s = Math.round(s);
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  const p = n => (n < 10 ? "0" : "") + n;
+  return h ? h + ":" + p(m) + ":" + p(x) : m + ":" + p(x);
 }
 
 // Run this once from the editor to give existing rows the banner layout.

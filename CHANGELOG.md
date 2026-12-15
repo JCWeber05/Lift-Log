@@ -1,10 +1,21 @@
 # Lift Log changelog
 
-Current version: **1.9.0**. Settings > Data and backup shows the version your phone is running.
+Current version: **1.10.0**. Settings > Data and backup shows the version your phone is running.
 If it doesn't match, close the app fully and open it again while online.
 
 How numbers work: 1.x = new features or fixes. The "Files" line says what to upload to GitHub.
 "Script" says whether the Google Apps Script needs re-pasting (keep your own TOKEN) and a new deployment version.
+
+## 1.10.0 (Dec 15, 2026): Runs in Google Sheets
+- **Runs now save to your Google Sheet**, on a new **Runs** tab (Date, Type, Distance, Time, Pace, Avg HR). Each run is sent as soon as you tap Save run. If you're offline, it goes the next time you open the app or get back online.
+- Runs you logged before this update are sent automatically the first time the app opens with the new script.
+- **Restore from sheet** (Settings > Data and backup) now brings back runs as well as sets.
+- Deleting a run on the phone doesn't remove it from the sheet, and the app tells you so.
+- **Run time fills in as you type:** type digits only, and the colons appear (3230 → 32:30, 13230 → 1:32:30).
+- Data and backup counts runs, and shows how many sets and runs aren't in the sheet yet.
+- With the old script still deployed, runs stay on the phone and the Runs tab says the script needs updating. Nothing is lost.
+- Files: app.js, index.html, sw.js, apps-script.gs, CHANGELOG.md, README.md, SETUP.md (sw.js changed, so you will see the "App updated" banner)
+- Script: **new script**. Re-paste apps-script.gs (keep your own TOKEN line), then Deploy > Manage deployments > pencil > Version: New version > Deploy. Your web app URL stays the same.
 
 ## 1.9.0 (Dec 15, 2026): Home screen, runs, weight and summary
 - New **bottom tab bar**: Home, Lifts, Runs, Weight, Summary and Settings. The old Today and History tabs are gone: Today became the workout screen, and History moved into Lifts. You can link straight to a tab, for example `#runs`.
