@@ -1,9 +1,10 @@
 // Offline support: the app shell loads from cache, and updates are picked up in the background.
-const CACHE = "liftlog-v8";
+const CACHE = "liftlog-v9";
 const SHELL = ["./", "./index.html", "./app.js", "./view.html", "./view.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // Each file is cached on its own, so one missing file can't stop offline support from installing.
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(f => c.add(f).catch(() => {})))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
   e.waitUntil(

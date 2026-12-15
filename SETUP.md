@@ -40,7 +40,7 @@ Open it from the new icon. Go to **Settings → Google Sheets sync**, paste the 
 
 ## Using it
 
-Tap **Start workout**, add exercises and sets, and tap **End workout**. The sets are added to the **Log** tab of your sheet. If you're offline, tap Retry later. Sets already in the sheet are skipped, so retrying never makes duplicates.
+Tap **Start workout**, add exercises and sets, and tap **Finish** (twice to confirm). **Pause workout** brings back the tabs while the clock is stopped. The sets are added to the **Log** tab of your sheet. If you're offline, tap Retry later. Sets already in the sheet are skipped, so retrying never makes duplicates.
 
 The first time you connect, any sets already logged on your phone are also sent to the sheet.
 
@@ -48,7 +48,7 @@ The first time you connect, any sets already logged on your phone are also sent 
 
 - **Data and backup** (Settings tab) shows how many sets are on the phone and how many are not in your sheet yet. It also has **Export backup** (a file of your workouts, never your token), **Import backup**, and **Restore from sheet**, which rebuilds your history from the Lift log tab if the phone's data is ever lost.
 - The app asks the browser to treat its data as persistent, and keeps a previous copy of your history. If it ever finds damaged data, it restores that copy and tells you.
-- Sets from earlier days that didn't reach the sheet are retried automatically when you open the app or get back online. Today's sets still go when you tap **End workout**.
+- Sets from earlier days that didn't reach the sheet are retried automatically when you open the app or get back online. Today's sets still go when you tap **Finish**.
 - **Forget this connection** (in Google Sheets sync) removes the script URL and token from the phone.
 - **Hosting tip:** on GitHub Pages, every project under `yourname.github.io` shares one browser storage space. Keep this app in its own repository on an account that hosts nothing else, or use a custom domain.
 - Export a backup now and then. The sheet is your permanent copy, but a backup file is free insurance.

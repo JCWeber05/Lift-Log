@@ -1,10 +1,27 @@
 # Lift Log changelog
 
-Current version: **1.8.1**. History > Data and backup shows the version your phone is running.
+Current version: **1.9.0**. Settings > Data and backup shows the version your phone is running.
 If it doesn't match, close the app fully and open it again while online.
 
 How numbers work: 1.x = new features or fixes. The "Files" line says what to upload to GitHub.
 "Script" says whether the Google Apps Script needs re-pasting (keep your own TOKEN) and a new deployment version.
+
+## 1.9.0 (Dec 15, 2026): Home screen, runs, weight and summary
+- New **bottom tab bar**: Home, Lifts, Runs, Weight, Summary and Settings. The old Today and History tabs are gone: Today became the workout screen, and History moved into Lifts. You can link straight to a tab, for example `#runs`.
+- **Home** shows the next day of your 4-day lift cycle (Chest, Back, Shoulders, Legs to start), with chips to pick a different day and a big **Start workout** button. Below that are this week's numbers (streak, lift days, run miles, average weight, runs, volume) and **Log run** / **Log weight** buttons.
+- **Workout screen:** Start workout opens the timer and your sets full screen, with no tabs. **Pause workout** stops the clock and brings the tabs back, with a **Resume** bar pinned above them. **Finish** (tap twice) replaces End workout and shows the summary, and **Done** takes you Home. You can switch the cycle day on the workout screen. Supersets, bodyweight, Last time and sheet sync work as before.
+- **Lifts:** weekly volume bars for the last 8 weeks, personal records per exercise (estimated 1-rep max and heaviest weight, tagged "New" for 7 days), and your past sessions, which now show the cycle day and workout length.
+- **Runs:** log date, type (Easy, Long, Intervals, Tempo, Ruck, 2-mile test, Other), distance, time and average heart rate. Pace and heart-rate zone are worked out for you. Also: 2-mile progress (latest, best and target, with a chart), weekly mileage for the last 10 weeks, and run history.
+- **Weight:** one weigh-in per day with an optional body fat %. Shows your 7-day average, change per week, distance to your goal, and a 60-day chart. Warns you if you're losing more than 1% of body weight a week. Weigh-ins with body fat % show fat and lean mass and how they've changed.
+- **Summary:** a weekly card you can page back through (lift days, volume, sets, run miles, runs, weight change), current and longest streak, cycles done, and an 18-week training calendar.
+- **Settings > Units and training:** the lb/kg switch moved here from the workout screen. Also max heart rate, goal weight, 2-mile target, names for your 4 cycle days, and Delete all runs / Delete all weigh-ins.
+- Backup files now also hold runs, weigh-ins, workout days and training settings. Importing adds anything new and never overwrites what's on the phone. Older backup files still import.
+- The share card and text use the cycle day ("Back done").
+- Fixed: on some phones, text boxes and buttons inside the Settings panels were slightly wider than the screen.
+- Offline support now installs even if one file is missing from the site.
+- Your existing workouts, sheet connection, name and color carry over. The Google Sheet still gets lift sets only, and runs and weigh-ins stay on the phone.
+- Files: app.js, index.html, sw.js, CHANGELOG.md, README.md (sw.js changed, so you will see the "App updated" banner)
+- Script: no change
 
 ## 1.8.1 (Nov 18, 2026): Settings tab, color wheel, supersets
 - New **Settings** tab. Personalize, Privacy and security, Google Sheets sync, Data and backup and the CSV export moved there. History now shows only your past workouts. (Older entries below that say "History" for these panels mean Settings now.)
