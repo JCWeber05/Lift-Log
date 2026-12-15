@@ -40,7 +40,10 @@ function doPost(e) {
     }
     // Read-only: lets the app restore its history from this sheet (same token required).
     if (data.action === "export") return reply(exportRows(data.offset, data.limit));
-    if (data.action === "exportRuns") return reply(exportRuns(data.offset, data.limit));
+    if (data.action === "exportRuns") {
+      lock.waitLock(20000); // it may write IDs into rows you typed by hand
+      return reply(exportRuns(data.offset, data.limit));
+    }
     if (data.runs !== undefined && !Array.isArray(data.runs)) return reply({ ok: false, error: "bad_request" });
     const runInput = data.runs || [];
     if (runInput.length > MAX_ROWS) return reply({ ok: false, error: "too_many_rows" });
@@ -148,18 +151,72 @@ function cleanRun(r) {
   return [date, type, dist, clock(sec), clock(sec / dist), hr, sec, id];
 }
 
-// Returns saved runs in pages, for the app's "Restore from sheet" button: [date, type, distance, seconds, avgHr, id].
+// Returns saved runs in pages, for the app: [date, type, distance, seconds, avgHr, id].
+// Rows typed into the sheet by hand are completed first (time, pace, seconds and a Run ID), so the app can pick them up.
 function exportRuns(offset, limit) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = ss.getSheetByName(RUN_TAB);
   const start = intIn(offset, 0, 10000000) || 0;
   const size = intIn(limit, 1, 2000) || 2000;
-  if (!sheet || sheet.getLastRow() < 2) return { ok: true, total: 0, runs: [] };
+  if (!sheet || sheet.getLastRow() < 2) return { ok: true, total: 0, runs: [], unreadable: 0 };
   const tz = ss.getSpreadsheetTimeZone();
+  const unreadable = start === 0 ? fillTypedRuns(sheet, tz) : 0;
   const data = sheet.getRange(2, 1, sheet.getLastRow() - 1, RUN_HEADER.length).getValues()
     .filter(r => String(r[7]).trim() !== "" && Number(r[6]) > 0)
     .map(r => [dateText(r[0], tz), String(r[1]), Number(r[2]), Number(r[6]), r[5] === "" ? "" : Number(r[5]), String(r[7])]);
-  return { ok: true, total: data.length, runs: data.slice(start, start + size) };
+  return { ok: true, total: data.length, runs: data.slice(start, start + size), unreadable };
+}
+
+// Finds rows with no Run ID, works out their seconds and pace, and writes them back in the app's format.
+// Needs Date, Distance (mi) and Time. Type and Avg HR are optional. Returns how many rows couldn't be read.
+function fillTypedRuns(sheet, tz) {
+  ensureRunHeader(sheet);
+  const n = sheet.getLastRow() - 1;
+  if (n < 1) return 0;
+  const range = sheet.getRange(2, 1, n, RUN_HEADER.length);
+  const vals = range.getValues();
+  const shown = range.getDisplayValues();
+  let unreadable = 0;
+  vals.forEach((r, i) => {
+    if (String(r[7]).trim() !== "") return; // already has a Run ID
+    if (r.slice(0, 6).every(v => String(v).trim() === "")) return; // blank row
+    const date = typedDate(r[0], tz);
+    const dist = numIn(String(r[2]).replace(/[^0-9.]/g, ""), 0.01, 999);
+    let sec = typedSeconds(shown[i][3]);
+    if (date && dist !== null && sec && sec / dist > 1800 && sec % 60 === 0) sec = sec / 60; // 32:30 read as hours:minutes
+    const hrText = String(r[5]).trim();
+    const hr = hrText === "" ? "" : intIn(Number(hrText), 30, 259);
+    if (!date || dist === null || !sec || sec > 863999 || hr === null) { unreadable++; return; }
+    const typed = String(r[1]).trim().toLowerCase();
+    const type = RUN_TYPES.filter(t => t.toLowerCase() === typed)[0] || (typed === "2 mile test" || typed === "2-mile" ? "2-mile test" : "Other");
+    const row = sheet.getRange(i + 2, 1, 1, RUN_HEADER.length);
+    [1, 2, 4, 5, 8].forEach(c => sheet.getRange(i + 2, c).setNumberFormat("@"));
+    row.setValues([[date, type, dist, clock(sec), clock(sec / dist), hr, sec, "s" + Utilities.getUuid().replace(/-/g, "").slice(0, 20)]]);
+  });
+  return unreadable;
+}
+
+function typedDate(v, tz) {
+  if (Object.prototype.toString.call(v) === "[object Date]") return isNaN(v) ? null : Utilities.formatDate(v, tz, "yyyy-MM-dd");
+  const t = String(v).trim();
+  let m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (m) return m[1] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[3]).slice(-2);
+  m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/);
+  if (m) return (m[3].length === 2 ? "20" + m[3] : m[3]) + "-" + ("0" + m[1]).slice(-2) + "-" + ("0" + m[2]).slice(-2);
+  return null;
+}
+
+// Reads a time as shown in the sheet: 32:30, 1:05:00, 32:30:00, or 3:25:00 PM if Sheets turned it into a clock time.
+function typedSeconds(text) {
+  let t = String(text).trim().toUpperCase();
+  const pm = /PM$/.test(t), am = /AM$/.test(t);
+  t = t.replace(/\s*[AP]M$/, "");
+  if (!/^\d{1,3}(:\d{1,2}){1,2}$/.test(t)) return null;
+  const p = t.split(":").map(Number);
+  if (pm && p[0] < 12) p[0] += 12;
+  if (am && p[0] === 12) p[0] = 0;
+  const s = p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1];
+  return s > 0 ? s : null;
 }
 
 function ensureRunHeader(sheet) {
@@ -170,6 +227,7 @@ function ensureRunHeader(sheet) {
     sheet.setFrozenRows(1);
   }
   if (!sheet.isColumnHiddenByUser(7)) sheet.hideColumns(7, 2);
+  sheet.getRange(2, 4, Math.max(sheet.getMaxRows() - 1, 1), 2).setNumberFormat("@");
 }
 
 function clock(s) {

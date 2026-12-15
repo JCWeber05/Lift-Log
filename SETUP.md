@@ -40,7 +40,7 @@ Open it from the new icon. Go to **Settings → Google Sheets sync**, paste the 
 
 ## Using it
 
-Tap **Start workout**, add exercises and sets, and tap **Finish** (twice to confirm). **Pause workout** brings back the tabs while the clock is stopped. The sets are added to the **Log** tab of your sheet. Runs go to a **Runs** tab as soon as you save them. If you're offline, tap Retry later. Sets already in the sheet are skipped, so retrying never makes duplicates.
+Tap **Start workout**, add exercises and sets, and tap **Finish** (twice to confirm). **Pause workout** brings back the tabs while the clock is stopped. The sets are added to the **Log** tab of your sheet. Runs go to a **Runs** tab as soon as you save them. You can also type a run into that tab (Date, Distance (mi), Time like 32:30, and optionally Type and Avg HR), and the app adds it the next time it opens. If you're offline, tap Retry later. Sets already in the sheet are skipped, so retrying never makes duplicates.
 
 The first time you connect, any sets already logged on your phone are also sent to the sheet.
 

@@ -1,10 +1,20 @@
 # Lift Log changelog
 
-Current version: **1.10.0**. Settings > Data and backup shows the version your phone is running.
+Current version: **1.10.1**. Settings > Data and backup shows the version your phone is running.
 If it doesn't match, close the app fully and open it again while online.
 
 How numbers work: 1.x = new features or fixes. The "Files" line says what to upload to GitHub.
 "Script" says whether the Google Apps Script needs re-pasting (keep your own TOKEN) and a new deployment version.
+
+## 1.10.1 (Dec 15, 2026): Add runs from the sheet
+- **You can type runs straight into the sheet's Runs tab**, and the app picks them up. Fill in **Date**, **Distance (mi)** and **Time** (like 32:30 or 1:05:00). **Type** and **Avg HR** are optional, and a missing or unknown type becomes "Other". The script fills in the pace and hidden columns for you.
+- The app checks the sheet when it opens, when it comes back online, and when you open the Runs tab (at most once a minute).
+- If a typed row is missing something or can't be read, the Runs tab tells you how many rows were skipped. Fix the row and it's picked up next time.
+- The Time and Pace columns are now plain text, so Sheets no longer turns 32:30 into a clock time. Times it already converted are read correctly.
+- A run you delete on the phone stays deleted, even though it's still in the sheet. **Restore from sheet** brings everything back, including those.
+- Only new rows come into the app. Editing or deleting a run in the sheet doesn't change the app's copy.
+- Files: app.js, sw.js, apps-script.gs, CHANGELOG.md, README.md, SETUP.md (sw.js changed, so you will see the "App updated" banner)
+- Script: **new script**. Re-paste apps-script.gs (keep your own TOKEN line), then Deploy > Manage deployments > pencil > Version: New version > Deploy.
 
 ## 1.10.0 (Dec 15, 2026): Runs in Google Sheets
 - **Runs now save to your Google Sheet**, on a new **Runs** tab (Date, Type, Distance, Time, Pace, Avg HR). Each run is sent as soon as you tap Save run. If you're offline, it goes the next time you open the app or get back online.
